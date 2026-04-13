@@ -69,6 +69,42 @@ class Manager:
                 year=apartment_settlement.year,
                 total_due_pln=apartment_settlement.total_due_pln / len(tenants_in_apartment)
             )
-        for tenant in tenants_in_apartment ] 
+        for tenant in tenants_in_apartment ]
+
+    def get_debtors(self, apartment_key: str, year: int, month: int) -> List[str]:
+        if month < 1 or month > 12:
+            raise ValueError("Month must be between 1 and 12")
+        if apartment_key not in self.apartments:
+            return []
+        
+        tenants_in_apartment = [tenant for tenant in self.tenants.values() if tenant.apartment == apartment_key]
+        debtors = []
+        
+        for tenant in tenants_in_apartment:
+            total_transfers = sum(
+                transfer.amount_pln for transfer in self.transfers
+                if transfer.tenant == [key for key, t in self.tenants.items() if t.name == tenant.name][0]
+                and transfer.settlement_year == year
+                and transfer.settlement_month == month
+            )
+            if total_transfers < tenant.rent_pln:
+                debtors.append(tenant.name)
+        
+        return debtors
+
+    def find_apartments_without_bills(self, apartment_key: str, year: int, month: int) -> bool:
+        if month < 1 or month > 12:
+            raise ValueError("Month must be between 1 and 12")
+        if apartment_key not in self.apartments:
+            return False
+        
+        has_bills = any(
+            bill.apartment == apartment_key
+            and bill.settlement_year == year
+            and bill.settlement_month == month
+            for bill in self.bills
+        )
+        
+        return not has_bills
     
     
